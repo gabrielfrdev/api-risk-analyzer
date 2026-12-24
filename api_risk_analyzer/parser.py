@@ -12,10 +12,14 @@ BOOLEAN_FIELDS = [
 
 def load_api(path):
     try:
-        with open(path, "r", encoding="utf-8") as file:
+        with open(path, "r", encoding="utf-8-sig") as file:
             data = json.load(file)
     except FileNotFoundError:
         raise ValueError(f"input file not found: {path}") from None
+    except OSError as error:
+        raise ValueError(f"could not read {path}: {error.strerror}") from error
+    except UnicodeDecodeError:
+        raise ValueError(f"{path} is not a UTF-8 text file") from None
     except json.JSONDecodeError as error:
         raise ValueError(f"invalid json: {error}") from error
 

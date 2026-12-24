@@ -1,4 +1,5 @@
 import argparse
+import sys
 from importlib.metadata import PackageNotFoundError, version
 
 from api_risk_analyzer.report import build_report, write_json, write_markdown, write_sarif
@@ -43,7 +44,7 @@ def main():
     try:
         endpoints = load_api(args.input)
     except ValueError as error:
-        print(f"error: {error}")
+        print(f"error: {error}", file=sys.stderr)
         return 1
 
     print(f"loaded endpoints: {len(endpoints)}")

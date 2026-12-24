@@ -146,7 +146,6 @@ def compute_endpoint_scores(endpoints, findings):
     return scores
 
 
-
 def build_report(endpoints, findings):
     summary = {
         "total_findings": len(findings),
@@ -272,7 +271,7 @@ def render_sarif(report, source_path=None):
                 "tool": {
                     "driver": {
                         "name": "api-risk-analyzer",
-                        "informationUri": "https://owasp.org/API-Security/",
+                        "informationUri": "https://github.com/gabrielfrdev/api-risk-analyzer",
                         "rules": _sarif_rules(findings),
                     },
                 },

@@ -47,8 +47,6 @@ def _requires_auth(security):
     return all(bool(requirement) for requirement in security)
 
 
-
-
 def _infer_response_fields(operation_details):
     fields = set()
 
@@ -71,7 +69,8 @@ def _infer_response_fields(operation_details):
 def parse_openapi(data):
     endpoints = []
 
-    has_global_security = _requires_auth(data.get("security"))
+    global_security = data.get("security")
+    _requires_auth(global_security)
 
     paths = data.get("paths", {})
     if not isinstance(paths, dict):
@@ -85,17 +84,17 @@ def parse_openapi(data):
             if method.lower() not in HTTP_METHODS or not isinstance(operation_details, dict):
                 continue
 
-            route_security = operation_details.get("security")
-            if route_security is not None:
-                auth_required = _requires_auth(route_security)
-            else:
-                auth_required = has_global_security
+            security = operation_details.get("security")
+            if security is None:
+                security = global_security
+            auth_required = _requires_auth(security)
 
             endpoint = {
                 "method": method.upper(),
                 "path": route,
                 "auth_required": auth_required,
-                "public": not auth_required,
+                # "security: []" makes a route public on purpose. No "security" at all means nobody decided.
+                "public": security is not None and not auth_required,
                 "object_authorization": _boolean_extension(
                     path_details,
                     operation_details,

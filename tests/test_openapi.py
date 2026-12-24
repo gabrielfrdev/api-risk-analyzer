@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 from api_risk_analyzer.openapi import parse_openapi
+from api_risk_analyzer.rules import run_rules
 
 
 class OpenAPITest(unittest.TestCase):
@@ -110,6 +111,20 @@ class OpenAPITest(unittest.TestCase):
         endpoint = parse_openapi(schema)[0]
         self.assertFalse(endpoint["auth_required"])
         self.assertTrue(endpoint["public"])
+
+    def test_route_without_any_security_is_reported(self):
+        schema = {
+            "openapi": "3.0.0",
+            "paths": {
+                "/api/orders": {
+                    "get": {},
+                    "post": {"security": []},
+                }
+            }
+        }
+
+        findings = run_rules(parse_openapi(schema))
+        self.assertEqual([(f["rule_id"], f["method"]) for f in findings], [("AUTH-001", "GET")])
 
     def test_invalid_extension_type_is_rejected(self):
         schema = {

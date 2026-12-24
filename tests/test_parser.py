@@ -30,6 +30,25 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]["method"], "GET")
 
+    def test_load_file_with_byte_order_mark(self):
+        path = self.write_json_file([])
+        with open(path, "w", encoding="utf-8-sig") as file:
+            json.dump([{"method": "GET", "path": "/test"}], file)
+        try:
+            self.assertEqual(len(load_api(path)), 1)
+        finally:
+            os.remove(path)
+
+    def test_load_binary_file_is_rejected(self):
+        path = self.write_json_file([])
+        with open(path, "wb") as file:
+            file.write(b"\xff\xfe\x00")
+        try:
+            with self.assertRaisesRegex(ValueError, "not a UTF-8 text file"):
+                load_api(path)
+        finally:
+            os.remove(path)
+
     def test_load_normalizes_endpoint_strings(self):
         path = self.write_json_file([
             {
