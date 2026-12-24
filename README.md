@@ -1,48 +1,70 @@
 # api-risk-analyzer
 
-A Python CLI that checks API endpoint metadata and OpenAPI 3.0+ specs against a handful of common OWASP API Security risks — missing auth, IDOR-prone routes, unprotected webhooks, that kind of thing.
+![tests](https://github.com/gabrielfrdev/api-risk-analyzer/actions/workflows/ci.yml/badge.svg)
 
-It doesn't touch a running API. It reads either a plain JSON list of endpoints or an OpenAPI schema and checks whether security controls were *declared* (`auth_required`, `object_authorization`, `x-rate-limit`, ...). Think schema linter for a CI gate, not a DAST/SAST scanner — it won't catch a bug in your auth middleware, only tell you the route never said it needed one.
+A Python command-line tool that reads an OpenAPI file and points out routes with missing security controls: no authentication, no check on who owns the object, unsigned webhooks. It uses only the standard library.
+
+It works like a linter for the API description. It never calls the API, so it can tell you that a route does not declare authentication, but not that your authentication code has a bug.
+
+## Try it
+
+```bash
+git clone https://github.com/gabrielfrdev/api-risk-analyzer.git
+cd api-risk-analyzer
+pip install .
+api-risk-analyzer --input examples/openapi_sample.json --fail-on high
+```
+
+```
+loaded endpoints: 5
+findings: 1 (high: 1)
+report saved: reports/generated-report.json
+Failed: found high severity issue (limit was high)
+```
+
+The sample has a webhook that does not check signatures.
 
 ## Rules
 
-| Rule | Severity | Flags |
+| Rule | Severity | Reports |
 |---|---|---|
-| `AUTH-001` | high | Non-public endpoint with no declared auth |
-| `API1-001` | critical | Path has an object id (`{id}`, `:user_id`, `{uuid}`) with no `object_authorization` |
-| `API5-001` | critical | `/admin` route with no `role_required` |
-| `WEBHOOK-001` | high | Webhook route with no `signature_required` |
-| `AUTH-002` | high | Login route with no `rate_limit` |
-| `DATA-001` | medium | Response schema exposes a sensitive field (token, password, cpf, ...) |
+| `AUTH-001` | high | a route that never says whether it needs authentication |
+| `AUTH-002` | high | a login route with no rate limit |
+| `API1-001` | critical | a path with an object id, like `/users/{id}`, and no ownership check |
+| `API5-001` | critical | an `/admin` route with no required role |
+| `WEBHOOK-001` | high | a webhook with no signature check |
+| `DATA-001` | medium | a response with a field like `password`, `token`, or `cpf` |
 
-## Install
+A route with `security: []` is public on purpose, so `AUTH-001` skips it.
 
-```bash
-pip install .          # or pip install -e . for development
+## Options
+
+| | |
+|---|---|
+| `--input` | OpenAPI file in JSON, or a plain list of routes like [this one](examples/sample_api.json) |
+| `--format` | `json` (default), `markdown`, or `sarif` for GitHub code scanning |
+| `--output` | where to save the report, `reports/generated-report.*` by default |
+| `--fail-on` | exit with an error from this severity up: `low`, `medium`, `high`, `critical` |
+
+## Telling it about your controls
+
+OpenAPI has a standard field for authentication but not for the other controls. Declare them on the path or on the operation:
+
+```json
+"/users/{id}": {
+  "x-object-authorization": true,
+  "get": { "x-rate-limit": true, "x-role-required": "admin" }
+}
 ```
 
-## Usage
+Webhooks use `x-signature-required`, and `x-response-sensitive-fields` takes a list of extra fields to check.
 
-```bash
-api-risk-analyzer --input examples/sample_api.json
-api-risk-analyzer --input examples/openapi_sample.json --format markdown --output reports/summary.md
-api-risk-analyzer --input examples/openapi_sample.json --format sarif --output reports/results.sarif
-api-risk-analyzer --input examples/sample_api.json --fail-on high   # non-zero exit on high/critical findings
-```
+## Limits
 
-`--input` is required. `--format` is `json` (default), `markdown`, or `sarif`. `--output` defaults to `reports/generated-report.<ext>`. `--fail-on` takes `low`/`medium`/`high`/`critical`.
+- JSON only. Convert YAML files first.
+- `$ref` is not followed, so sensitive fields inside shared schemas are missed.
 
-## OpenAPI extensions
-
-Global and operation-level `security` blocks are read automatically to infer `auth_required`. For the checks that don't map to standard OpenAPI fields, add these on a path item or operation:
-
-- `x-object-authorization: true`
-- `x-role-required: "admin"`
-- `x-rate-limit: true`
-- `x-signature-required: true`
-- `x-response-sensitive-fields: ["token", "password"]`
-
-## Testing
+## Tests
 
 ```bash
 python -m unittest discover -s tests
@@ -50,4 +72,4 @@ python -m unittest discover -s tests
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

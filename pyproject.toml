@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "api-risk-analyzer"
-version = "0.1.0"
-description = "A lightweight linter for API endpoint metadata and OpenAPI schemas to detect OWASP API security risks."
+version = "0.2.0"
+description = "Finds API routes with missing security controls in OpenAPI files"
 readme = "README.md"
 authors = [
     { name = "Gabriel Ferreira", email = "153218445+gabrielfrdev@users.noreply.github.com" }
@@ -18,9 +18,8 @@ classifiers = [
     "Topic :: Security",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = []
 
