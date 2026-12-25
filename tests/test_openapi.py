@@ -197,6 +197,73 @@ class OpenAPITest(unittest.TestCase):
         self.assertIn("password", endpoint["response_sensitive_fields"])
         self.assertNotIn("name", endpoint["response_sensitive_fields"])
 
+    def test_infer_response_fields_resolves_local_ref(self):
+        schema = {
+            "openapi": "3.0.0",
+            "paths": {
+                "/api/users/{id}": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/User"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "components": {
+                "schemas": {
+                    "User": {
+                        "type": "object",
+                        "properties": {
+                            "password": {"type": "string"},
+                            "name": {"type": "string"},
+                        },
+                    }
+                }
+            },
+        }
+        endpoint = parse_openapi(schema)[0]
+        self.assertIn("password", endpoint["response_sensitive_fields"])
+        self.assertNotIn("name", endpoint["response_sensitive_fields"])
+
+    def test_infer_response_fields_ref_cycle_does_not_loop(self):
+        schema = {
+            "openapi": "3.0.0",
+            "paths": {
+                "/api/nodes": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/Node"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "components": {
+                "schemas": {
+                    "Node": {
+                        "type": "object",
+                        "properties": {
+                            "api_key": {"type": "string"},
+                            "child": {"$ref": "#/components/schemas/Node"},
+                        },
+                    }
+                }
+            },
+        }
+        endpoint = parse_openapi(schema)[0]
+        self.assertIn("api_key", endpoint["response_sensitive_fields"])
+
     def test_parse_openapi_validates_security_is_list(self):
         schema = {
             "openapi": "3.0.0",

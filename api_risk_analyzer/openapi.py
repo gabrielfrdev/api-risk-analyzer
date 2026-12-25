@@ -47,22 +47,42 @@ def _requires_auth(security):
     return all(bool(requirement) for requirement in security)
 
 
-def _infer_response_fields(operation_details):
+def _resolve_local_ref(ref, root, seen):
+    if not isinstance(ref, str) or not ref.startswith("#/") or root is None:
+        return None
+    if ref in seen:
+        return None
+    node = root
+    for part in ref[2:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    return node
+
+
+def _infer_response_fields(operation_details, root=None):
     fields = set()
 
-    def _traverse(node):
+    def _traverse(node, seen):
         if isinstance(node, dict):
+            ref = node.get("$ref")
+            if isinstance(ref, str):
+                target = _resolve_local_ref(ref, root, seen)
+                if target is not None:
+                    _traverse(target, seen | {ref})
+                return
             for k, v in node.items():
                 if k == "properties" and isinstance(v, dict):
                     for prop_name in v.keys():
                         if is_sensitive_field_name(prop_name):
                             fields.add(str(prop_name))
-                _traverse(v)
+                _traverse(v, seen)
         elif isinstance(node, list):
             for item in node:
-                _traverse(item)
+                _traverse(item, seen)
 
-    _traverse(operation_details.get("responses", {}))
+    _traverse(operation_details.get("responses", {}), frozenset())
     return list(fields)
 
 
@@ -122,7 +142,7 @@ def parse_openapi(data):
                 operation_details,
                 "x-response-sensitive-fields",
             )
-            inferred_fields = _infer_response_fields(operation_details)
+            inferred_fields = _infer_response_fields(operation_details, root=data)
             endpoint["response_sensitive_fields"] = sorted(
                 set(explicit_fields + inferred_fields)
             )
