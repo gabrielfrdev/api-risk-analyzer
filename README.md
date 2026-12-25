@@ -35,10 +35,10 @@ api-risk-analyzer --input crapi.json
 
 ```
 loaded endpoints: 44
-findings: 11 (critical: 10, high: 1)
+findings: 13 (critical: 10, high: 1, medium: 2)
 ```
 
-It takes under a second. Nine alerts are paths with an object id and no declared ownership check, one is an admin route with no declared role, and one is a login with no declared rate limit. They are places to review, not confirmed flaws: the file says nothing about these controls, so someone still has to look at the code.
+It takes under a second. Nine alerts are paths with an object id and no declared ownership check, one is an admin route with no declared role, and one is a login with no declared rate limit. The other two are login responses that include a `token` field, which is expected for a login but worth confirming. All of them are places to review, not confirmed flaws: the tool only reads the API description, so someone still has to look at the code.
 
 ## Rules
 
@@ -79,7 +79,7 @@ Webhooks use `x-signature-required`, and `x-response-sensitive-fields` takes a l
 
 - JSON only. Convert YAML files first.
 - Object ids are only found in the path. An id in the query string, like `?report_id=1`, is missed.
-- `$ref` is not followed, so sensitive fields inside shared schemas are missed.
+- Only local `$ref` values (`#/components/...`) are followed. A `$ref` to another file or URL is not loaded, so sensitive fields behind it are missed.
 
 ## Tests
 
