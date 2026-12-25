@@ -24,6 +24,22 @@ Failed: found high severity issue (limit was high)
 
 The sample has a webhook that does not check signatures.
 
+## On a larger API
+
+[crAPI](https://github.com/OWASP/crAPI) is an API that OWASP makes vulnerable on purpose. This runs the tool on its OpenAPI file, fixed to one commit so the result stays the same:
+
+```bash
+curl -L -o crapi.json https://raw.githubusercontent.com/OWASP/crAPI/4f7d4cb8cb65c94a471f1c55af6a134a15e81564/openapi-spec/crapi-openapi-spec.json
+api-risk-analyzer --input crapi.json
+```
+
+```
+loaded endpoints: 44
+findings: 11 (critical: 10, high: 1)
+```
+
+It takes under a second. Nine alerts are paths with an object id and no declared ownership check, one is an admin route with no declared role, and one is a login with no declared rate limit. They are places to review, not confirmed flaws: the file says nothing about these controls, so someone still has to look at the code.
+
 ## Rules
 
 | Rule | Severity | Reports |
@@ -62,6 +78,7 @@ Webhooks use `x-signature-required`, and `x-response-sensitive-fields` takes a l
 ## Limits
 
 - JSON only. Convert YAML files first.
+- Object ids are only found in the path. An id in the query string, like `?report_id=1`, is missed.
 - `$ref` is not followed, so sensitive fields inside shared schemas are missed.
 
 ## Tests
